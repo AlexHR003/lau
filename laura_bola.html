@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Rebote Arcade</title>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #09090b;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: 'Segoe UI', sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+    .contenedor {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    canvas {
+      border: 2px solid #3f3f46;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+      max-width: 100vw;
+      max-height: 92dvh;
+      width: auto;
+      height: auto;
+      touch-action: none;
+      outline: none;
+    }
+    #btn-audio {
+      position: absolute;
+      top: 44px;
+      right: 12px;
+      z-index: 6;
+      background: rgba(9, 9, 11, 0.65);
+      color: #f4f4f5;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .overlay {
+      display: none;
+      position: absolute;
+      inset: 0;
+      background: rgba(9, 9, 11, 0.9);
+      border-radius: 12px;
+      color: #fff;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      text-align: center;
+      gap: 10px;
+      touch-action: auto;
+      z-index: 10;
+    }
+    .overlay.activo {
+      display: flex;
+    }
+    .titulo-menu {
+      margin: 0;
+      font-size: 28px;
+      letter-spacing: 1px;
+      color: #f4f4f5;
+    }
+    .titulo-menu span {
+      color: #f472b6;
+    }
+    .sub-stats {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      font-size: 13px;
+    }
+    .pill {
+      background: #18181b;
+      border: 1px solid #27272a;
+      padding: 5px 11px;
+      border-radius: 999px;
+      color: #e4e4e7;
+    }
+    .pill strong {
+      color: #facc15;
+    }
+    .menu-botones {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+      max-width: 250px;
+      margin-top: 4px;
+    }
+    .btn {
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: none;
+      font-weight: bold;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .btn-primario {
+      background: #4ade80;
+      color: #09090b;
+      font-size: 16px;
+      padding: 12px 18px;
+      border-radius: 999px;
+    }
+    .btn-secundario {
+      background: #27272a;
+      color: #f4f4f5;
+      border: 1px solid #3f3f46;
+    }
+    .btn-volver {
+      background: #3f3f46;
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      margin-top: 2px;
+    }
+    .lista-scroll {
+      width: 100%;
+      max-width: 340px;
+      max-height: 360px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 2px;
+      text-align: left;
+    }
+    .tarjeta-item {
+      background: rgba(24, 24, 27, 0.95);
+      border: 1px solid #27272a;
+      border-radius: 10px;
+      padding: 9px 11px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .tarjeta-item.desbloqueado {
+      border-color: rgba(74, 222, 128, 0.35);
+    }
+    .tarjeta-titulo {
+      font-size: 13px;
+      font-weight: bold;
+      color: #f4f4f5;
+    }
+    .tarjeta-desc {
+      font-size: 11px;
+      color: #a1a1aa;
+      margin-top: 2px;
+    }
+    .badge-logro {
+      font-size: 11px;
+      font-weight: bold;
+      padding: 4px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .badge-pendiente {
+      background: rgba(250, 204, 21, 0.14);
+      color: #facc15;
+    }
+    .badge-hecho {
+      background: rgba(74, 222, 128, 0.16);
+      color: #4ade80;
+    }
+    .muestra-skin {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      flex-shrink: 0;
+      background: radial-gradient(circle at 35% 35%, #fbcfe8, #ec4899 65%, #9d174d);
+    }
+    .btn-skin {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: none;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-skin.comprar {
+      background: #facc15;
+      color: #09090b;
+    }
+    .btn-skin.comprar:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    .btn-skin.equipar {
+      background: #f472b6;
+      color: #09090b;
+    }
+    .btn-skin.equipada {
+      background: #27272a;
+      color: #4ade80;
+      border: 1px solid #4ade80;
+    }
+    #toast-logro {
+      display: none;
+      position: absolute;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(24, 24, 27, 0.95);
+      border: 1px solid #facc15;
+      color: #fef08a;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: bold;
+      z-index: 20;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    #panel-gameover h2 {
+      margin: 0;
+      font-size: 28px;
+      letter-spacing: 1px;
+      color: #fb7185;
+    }
+    .stats-finales {
+      font-size: 15px;
+      color: #e4e4e7;
+    }
+    .stats-finales span {
+      color: #facc15;
+      font-weight: bold;
+    }
+    .aviso-top {
+      display: none;
+      font-size: 13px;
+      font-weight: bold;
+      color: #4ade80;
+    }
+    .form-record {
+      display: none;
+      gap: 8px;
+      width: 100%;
+      max-width: 310px;
+      justify-content: center;
+      margin-top: 2px;
+    }
+    #input-nombre {
+      flex: 1;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid #52525b;
+      background: #18181b;
+      color: #fff;
+      font-size: 15px;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+      -webkit-touch-callout: default;
+    }
+    #input-nombre:focus {
+      border-color: #f472b6;
+    }
+    #btn-guardar {
+      padding: 9px 14px;
+      border-radius: 8px;
+      border: none;
+      background: #f472b6;
+      color: #09090b;
+      font-weight: bold;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    #btn-guardar:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    #estado-envio {
+      font-size: 12px;
+      min-height: 16px;
+      color: #a1a1aa;
+    }
+    .ranking-box {
+      width: 100%;
+      max-width: 320px;
+      background: rgba(24, 24, 27, 0.9);
+      border: 1px solid #27272a;
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .ranking-titulo {
+      font-size: 12px;
+      font-weight: bold;
+      text-transform: uppercase;
+      color: #facc15;
+      margin-bottom: 6px;
+      letter-spacing: 0.5px;
+    }
+    #lista-ranking {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      font-size: 13px;
+    }
+    #lista-ranking li {
+      display: flex;
+      justify-content: space-between;
+      padding: 4px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    #lista-ranking li:last-child {
+      border-bottom: none;
+    }
+    .gameover-acciones {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 2px;
+    }
+    #btn-reintentar {
+      padding: 10px 20px;
+      border-radius: 999px;
+      border: none;
+      background: #4ade80;
+      color: #09090b;
+      font-weight: bold;
+      font-size: 14px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+<div class="contenedor">
+  <button type="button" id="btn-audio">♪ Música ON</button>
+  <canvas id="juego" width="400" height="600"></canvas>
+  <div id="toast-logro"></div>
+
+  <!-- MENÚ PRINCIPAL -->
+  <div id="panel-menu" class="overlay activo">
+    <h1 class="titulo-menu">REBOTE <span>ARCADE</span></h1>
+    <div class="sub-stats">
+      <div class="pill">🪙 Monedas: <strong id="menu-monedas">0</strong></div>
+      <div class="pill">🏆 Récord: <strong id="menu-record">0</strong></div>
+    </div>
+    <div class="menu-botones">
+      <button type="button" class="btn btn-primario" id="btn-jugar-menu">Jugar</button>
+      <button type="button" class="btn btn-secundario" id="btn-abrir-logros">🏅 Logros</button>
+      <button type="button" class="btn btn-secundario" id="btn-abrir-skins">💗 Skin Rosa</button>
+    </div>
+  </div>
+
+  <!-- PANEL LOGROS -->
+  <div id="panel-logros" class="overlay">
+    <h2 style="margin:0; font-size:22px; color:#facc15;">LOGROS</h2>
+    <div class="sub-stats">
+      <div class="pill">🪙 Monedas: <strong id="logros-monedas">0</strong></div>
+      <div class="pill">🏅 Completados: <strong id="logros-contador">0/0</strong></div>
+    </div>
+    <div class="lista-scroll" id="lista-logros"></div>
+    <button type="button" class="btn btn-volver" data-volver="menu">Volver al menú</button>
+  </div>
+
+  <!-- PANEL SKIN -->
+  <div id="panel-skins" class="overlay">
+    <h2 style="margin:0; font-size:22px; color:#f472b6;">SKIN DE BOLA</h2>
+    <div class="sub-stats">
+      <div class="pill">🪙 Monedas: <strong id="skins-monedas">0</strong></div>
+    </div>
+    <div class="lista-scroll" id="lista-skins"></div>
+    <button type="button" class="btn btn-volver" data-volver="menu">Volver al menú</button>
+  </div>
+
+  <!-- PANEL GAME OVER -->
+  <div id="panel-gameover" class="overlay">
+    <h2>GAME OVER</h2>
+    <div class="stats-finales">
+      Puntos: <span id="pts-finales">0</span> · Tu récord: <span id="record-local">0</span> · 🪙 <span id="go-monedas">0</span>
+    </div>
+
+    <div class="aviso-top" id="aviso-top">¡ENTRASTE EN EL TOP 5! Pon tu nombre:</div>
+    <div class="form-record" id="form-record">
+      <input type="text" id="input-nombre" maxlength="14" placeholder="Tu nombre..." autocomplete="off">
+      <button type="button" id="btn-guardar">Guardar</button>
+    </div>
+    <div id="estado-envio"></div>
+
+    <div class="ranking-box">
+      <div class="ranking-titulo">Top 5 Global (Tiempo real)</div>
+      <ul id="lista-ranking">
+        <li><span>Cargando récords...</span><span>—</span></li>
+      </ul>
+    </div>
+
+    <div class="gameover-acciones">
+      <button type="button" id="btn-reintentar">Jugar otra vez</button>
+      <button type="button" class="btn btn-volver" data-volver="menu">Menú</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const DB_URL = "https://lauraa-c807e-default-rtdb.firebaseio.com";
+  const LIMITE_TOP = 5;
+  const FACTOR_VEL = 0.98;
+
+  const canvas = document.getElementById("juego");
+  const ctx = canvas.getContext("2d");
+  const btnAudio = document.getElementById("btn-audio");
+  const toastLogro = document.getElementById("toast-logro");
+
+  const panelMenu = document.getElementById("panel-menu");
+  const panelLogros = document.getElementById("panel-logros");
+  const panelSkins = document.getElementById("panel-skins");
+  const panelGameOver = document.getElementById("panel-gameover");
+
+  const menuMonedasEl = document.getElementById("menu-monedas");
+  const menuRecordEl = document.getElementById("menu-record");
+  const logrosMonedasEl = document.getElementById("logros-monedas");
+  const logrosContadorEl = document.getElementById("logros-contador");
+  const listaLogrosEl = document.getElementById("lista-logros");
+  const skinsMonedasEl = document.getElementById("skins-monedas");
+  const listaSkinsEl = document.getElementById("lista-skins");
+
+  const ptsFinalesEl = document.getElementById("pts-finales");
+  const recordLocalEl = document.getElementById("record-local");
+  const goMonedasEl = document.getElementById("go-monedas");
+  const avisoTopEl = document.getElementById("aviso-top");
+  const formRecordEl = document.getElementById("form-record");
+  const inputNombre = document.getElementById("input-nombre");
+  const btnGuardar = document.getElementById("btn-guardar");
+  const estadoEnvioEl = document.getElementById("estado-envio");
+  const listaRankingEl = document.getElementById("lista-ranking");
+  const btnReintentar = document.getElementById("btn-reintentar");
+
+  let saltosPlataformasPartida = 0;
+
+  const logrosCatalogo = [
+    { id: "saltos_10", tipo: "saltos", nombre: "Calentando motores",  desc: "Salta en 10 plataformas en una partida", meta: 10,    recompensa: 40 },
+    { id: "pts_150",   tipo: "puntos", nombre: "Primeros rebotes",    desc: "Alcanza 150 puntos en una partida",      meta: 150,   recompensa: 40 },
+    { id: "pts_600",   tipo: "puntos", nombre: "Subiendo el ritmo",   desc: "Alcanza 600 puntos en una partida",      meta: 600,   recompensa: 70 },
+    { id: "pts_1500",  tipo: "puntos", nombre: "Cazador de ocasos",   desc: "Alcanza 1.500 puntos en una partida",    meta: 1500,  recompensa: 110 },
+    { id: "pts_3500",  tipo: "puntos", nombre: "Explorador espacial", desc: "Alcanza 3.500 puntos en una partida",    meta: 3500,  recompensa: 160 },
+    { id: "pts_8000",  tipo: "puntos", nombre: "Maestro de neón",     desc: "Alcanza 8.000 puntos en una partida",    meta: 8000,  recompensa: 240 },
+    { id: "pts_15000", tipo: "puntos", nombre: "Leyenda de 15k",      desc: "Alcanza 15.000 puntos en una partida",   meta: 15000, recompensa: 400 }
+  ];
+
+  const skinRosa = {
+    id: "rosa",
+    nombre: "Rosa Neón",
+    precio: 80,
+    color: "#ec4899",
+    brillo: "#f472b6",
+    borde: "#ffffff"
+  };
+
+  let monedas = Number(localStorage.getItem("rebote_monedas") || 0);
+  let logrosDesbloqueados = JSON.parse(localStorage.getItem("rebote_logros") || "[]");
+  let rosaDesbloqueada = localStorage.getItem("rebote_skin_rosa_desbloqueada") === "true";
+  let rosaEquipada = localStorage.getItem("rebote_skin_rosa_equipada") === "true";
+
+  function guardarProgresoLocal() {
+    localStorage.setItem("rebote_monedas", String(monedas));
+    localStorage.setItem("rebote_logros", JSON.stringify(logrosDesbloqueados));
+    localStorage.setItem("rebote_skin_rosa_desbloqueada", String(rosaDesbloqueada));
+    localStorage.setItem("rebote_skin_rosa_equipada", String(rosaEquipada));
+    actualizarHUDMenus();
+  }
+
+  function actualizarHUDMenus() {
+    menuMonedasEl.textContent = monedas;
+    menuRecordEl.textContent = record;
+    logrosMonedasEl.textContent = monedas;
+    logrosContadorEl.textContent = `${logrosDesbloqueados.length}/${logrosCatalogo.length}`;
+    skinsMonedasEl.textContent = monedas;
+    goMonedasEl.textContent = monedas;
+  }
+
+  let toastTimer = null;
+  function mostrarToast(texto) {
+    toastLogro.textContent = texto;
+    toastLogro.style.display = "block";
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toastLogro.style.display = "none";
+    }, 2600);
+  }
+
+  function comprobarLogrosEnPartida() {
+    let huboCambio = false;
+    for (const logro of logrosCatalogo) {
+      if (logrosDesbloqueados.includes(logro.id)) continue;
+      const cumplido =
+        (logro.tipo === "puntos" && puntos >= logro.meta) ||
+        (logro.tipo === "saltos" && saltosPlataformasPartida >= logro.meta);
+
+      if (cumplido) {
+        logrosDesbloqueados.push(logro.id);
+        monedas += logro.recompensa;
+        huboCambio = true;
+        tocarSonido("logro");
+        mostrarToast(`🏅 ${logro.nombre} (+${logro.recompensa} 🪙)`);
+      }
+    }
+    if (huboCambio) {
+      guardarProgresoLocal();
+    }
+  }
+
+  function renderizarLogros() {
+    listaLogrosEl.innerHTML = logrosCatalogo.map(l => {
+      const hecho = logrosDesbloqueados.includes(l.id);
+      const etiquetaPendiente = l.tipo === "saltos" ? `${l.meta} saltos` : `${l.meta} pts`;
+      return `
+        <div class="tarjeta-item ${hecho ? "desbloqueado" : ""}">
+          <div>
+            <div class="tarjeta-titulo">${escaparTexto(l.nombre)}</div>
+            <div class="tarjeta-desc">${escaparTexto(l.desc)} · Recompensa: +${l.recompensa} 🪙</div>
+          </div>
+          <span class="badge-logro ${hecho ? "badge-hecho" : "badge-pendiente"}">
+            ${hecho ? "Completado" : etiquetaPendiente}
+          </span>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function renderizarSkins() {
+    let botonHtml = "";
+    if (!rosaDesbloqueada) {
+      const puede = monedas >= skinRosa.precio;
+      botonHtml = `<button type="button" class="btn-skin comprar" id="btn-comprar-rosa" ${puede ? "" : "disabled"}>🪙 ${skinRosa.precio}</button>`;
+    } else if (rosaEquipada) {
+      botonHtml = `<button type="button" class="btn-skin equipar" id="btn-quitar-rosa">Quitar</button>`;
+    } else {
+      botonHtml = `<button type="button" class="btn-skin equipar" id="btn-equipar-rosa">Equipar</button>`;
+    }
+
+    const estadoDesc = !rosaDesbloqueada
+      ? `Coste: ${skinRosa.precio} monedas`
+      : (rosaEquipada ? "Equipada" : "Desbloqueada · Bola clásica activa");
+
+    listaSkinsEl.innerHTML = `
+      <div class="tarjeta-item ${rosaDesbloqueada ? "desbloqueado" : ""}">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div class="muestra-skin"></div>
+          <div>
+            <div class="tarjeta-titulo">${skinRosa.nombre}</div>
+            <div class="tarjeta-desc">${estadoDesc}</div>
+          </div>
+        </div>
+        ${botonHtml}
+      </div>
+    `;
+
+    const btnComprar = document.getElementById("btn-comprar-rosa");
+    const btnEquipar = document.getElementById("btn-equipar-rosa");
+    const btnQuitar = document.getElementById("btn-quitar-rosa");
+
+    if (btnComprar) {
+      btnComprar.addEventListener("click", () => {
+        if (rosaDesbloqueada || monedas < skinRosa.precio) return;
+        monedas -= skinRosa.precio;
+        rosaDesbloqueada = true;
+        rosaEquipada = true;
+        tocarSonido("logro");
+        guardarProgresoLocal();
+        renderizarSkins();
+        mostrarToast("💗 Skin Rosa Neón desbloqueada");
+      });
+    }
+    if (btnEquipar) {
+      btnEquipar.addEventListener("click", () => {
+        rosaEquipada = true;
+        guardarProgresoLocal();
+        renderizarSkins();
+      });
+    }
+    if (btnQuitar) {
+      btnQuitar.addEventListener("click", () => {
+        rosaEquipada = false;
+        guardarProgresoLocal();
+        renderizarSkins();
+      });
+    }
+  }
+
+  function mostrarOverlay(nombrePanel) {
+    panelMenu.classList.remove("activo");
+    panelLogros.classList.remove("activo");
+    panelSkins.classList.remove("activo");
+    panelGameOver.classList.remove("activo");
+    actualizarHUDMenus();
+
+    if (nombrePanel === "menu") panelMenu.classList.add("activo");
+    else if (nombrePanel === "logros") {
+      renderizarLogros();
+      panelLogros.classList.add("activo");
+    } else if (nombrePanel === "skins") {
+      renderizarSkins();
+      panelSkins.classList.add("activo");
+    } else if (nombrePanel === "gameover") {
+      panelGameOver.classList.add("activo");
+    }
+  }
+
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  let audioActivo = true;
+  let pasoMusica = 0;
+  let musicaTimer = null;
+
+  const pistasMusica = [
+    { bpmMs: 220, tipo: "triangle", notas: [261.63, 329.63, 392.00, 523.25, 392.00, 329.63, 293.66, 392.00] },
+    { bpmMs: 205, tipo: "sine", notas: [293.66, 369.99, 440.00, 587.33, 493.88, 440.00, 369.99, 329.63] },
+    { bpmMs: 190, tipo: "sine", notas: [220.00, 329.63, 440.00, 659.25, 587.33, 440.00, 329.63, 246.94] },
+    { bpmMs: 170, tipo: "triangle", notas: [329.63, 392.00, 493.88, 659.25, 587.33, 493.88, 392.00, 440.00] }
+  ];
+
+  function obtenerIndicePista() {
+    if (typeof puntos === "undefined") return 0;
+    if (puntos >= 12000) return 3;
+    if (puntos >= 5000) return 2;
+    if (puntos >= 1500) return 1;
+    return 0;
+  }
+
+  function tocarNotaMusica() {
+    if (!audioActivo || estado !== "jugando" || audioCtx.state === "suspended") return;
+    const pista = pistasMusica[obtenerIndicePista()];
+    const freq = pista.notas[pasoMusica % pista.notas.length];
+    pasoMusica++;
+
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    const ahora = audioCtx.currentTime;
+
+    osc.type = pista.tipo;
+    osc.frequency.setValueAtTime(freq, ahora);
+    gain.gain.setValueAtTime(0.035, ahora);
+    gain.gain.exponentialRampToValueAtTime(0.001, ahora + (pista.bpmMs / 1000) * 0.85);
+    osc.start(ahora);
+    osc.stop(ahora + (pista.bpmMs / 1000) * 0.9);
+  }
+
+  function iniciarBucleMusica() {
+    clearInterval(musicaTimer);
+    const actualMs = pistasMusica[obtenerIndicePista()].bpmMs;
+    musicaTimer = setInterval(() => {
+      const pista = pistasMusica[obtenerIndicePista()];
+      if (musicaTimer._actualMs !== pista.bpmMs) {
+        iniciarBucleMusica();
+        return;
+      }
+      tocarNotaMusica();
+    }, actualMs);
+    musicaTimer._actualMs = actualMs;
+  }
+
+  function tocarSonido(tipo) {
+    if (!audioActivo) return;
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    const ahora = audioCtx.currentTime;
+
+    if (tipo === "salto") {
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(280, ahora);
+      osc.frequency.exponentialRampToValueAtTime(560, ahora + 0.12);
+      gain.gain.setValueAtTime(0.14, ahora);
+      gain.gain.exponentialRampToValueAtTime(0.01, ahora + 0.12);
+      osc.start(ahora);
+      osc.stop(ahora + 0.12);
+    } else if (tipo === "romper") {
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(180, ahora);
+      osc.frequency.exponentialRampToValueAtTime(70, ahora + 0.15);
+      gain.gain.setValueAtTime(0.18, ahora);
+      gain.gain.exponentialRampToValueAtTime(0.01, ahora + 0.15);
+      osc.start(ahora);
+      osc.stop(ahora + 0.15);
+    } else if (tipo === "logro") {
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(523.25, ahora);
+      osc.frequency.setValueAtTime(659.25, ahora + 0.08);
+      osc.frequency.setValueAtTime(783.99, ahora + 0.16);
+      gain.gain.setValueAtTime(0.15, ahora);
+      gain.gain.exponentialRampToValueAtTime(0.01, ahora + 0.28);
+      osc.start(ahora);
+      osc.stop(ahora + 0.28);
+    } else if (tipo === "gameover") {
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(240, ahora);
+      osc.frequency.linearRampToValueAtTime(80, ahora + 0.4);
+      gain.gain.setValueAtTime(0.14, ahora);
+      gain.gain.exponentialRampToValueAtTime(0.01, ahora + 0.4);
+      osc.start(ahora);
+      osc.stop(ahora + 0.4);
+    }
+  }
+
+  btnAudio.addEventListener("click", e => {
+    e.stopPropagation();
+    audioActivo = !audioActivo;
+    if (audioActivo && audioCtx.state === "suspended") audioCtx.resume();
+    btnAudio.textContent = audioActivo ? "♪ Música ON" : "🔇 Silencio";
+  });
+
+  const biomas = [
+    { min: 0,     nombre: "NOCHE URBANA",      top: [30, 30, 46],   bot: [24, 24, 37] },
+    { min: 1500,  nombre: "ATARDECER",         top: [76, 29, 149],  bot: [157, 23, 77] },
+    { min: 3500,  nombre: "ESPACIO",           top: [15, 23, 42],   bot: [2, 6, 23] },
+    { min: 6000,  nombre: "ZONA NEÓN",         top: [6, 78, 59],    bot: [17, 24, 39] },
+    { min: 8500,  nombre: "AURORA BOREAL",     top: [13, 59, 102],  bot: [20, 120, 98] },
+    { min: 11500, nombre: "SUPERNOVA",         top: [112, 26, 117], bot: [49, 16, 66] },
+    { min: 15000, nombre: "HORIZONTE CÓSMICO", top: [30, 27, 75],   bot: [127, 29, 29] }
+  ];
+
+  let colorTop = [...biomas[0].top];
+  let colorBot = [...biomas[0].bot];
+  let estrellas = Array.from({ length: 42 }, () => ({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    r: Math.random() * 1.9 + 0.5,
+    vel: (Math.random() * 0.4 + 0.1) * FACTOR_VEL
+  }));
+
+  let bola = {
+    x: 200,
+    y: 300,
+    r: 12,
+    vx: 0,
+    vy: 0,
+    gravedad: 0.4 * FACTOR_VEL,
+    salto: -11 * FACTOR_VEL,
+    velLateral: 5.2 * FACTOR_VEL,
+    estela: []
+  };
+  let plataformas = [];
+  let particulas = [];
+  let puntos = 0;
+  let record = Number(localStorage.getItem("rebote_record") || 0);
+  let estado = "menu";
+  let teclas = {};
+  let arrastreActivo = false;
+  let ultimoPunteroX = null;
+  let ultimaFueFragil = false;
+  let yaGuardoEnPartida = false;
+  let pollRankingInterval = null;
+  let animFrameId = null;
+  let ultimoTiempo = performance.now();
+
+  function escaparTexto(str) {
+    return String(str).replace(/[&<>"']/g, m => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[m]));
+  }
+
+  function entraEnTop(score, listaOrdenada) {
+    if (score <= 0) return false;
+    if (listaOrdenada.length < LIMITE_TOP) return true;
+    const ultimoDelTop = listaOrdenada[LIMITE_TOP - 1];
+    return score > ultimoDelTop.puntos;
+  }
+
+  async function obtenerListaRanking() {
+    const res = await fetch(`${DB_URL}/records.json?orderBy="puntos"&limitToLast=50`);
+    if (!res.ok) throw new Error("Error de red");
+    const data = await res.json();
+    if (!data) return [];
+
+    return Object.entries(data)
+      .map(([id, item]) => ({ id, ...item }))
+      .filter(item => item && typeof item.puntos === "number" && Number.isFinite(item.puntos) && item.nombre)
+      .sort((a, b) => b.puntos - a.puntos);
+  }
+
+  function pintarRanking(lista) {
+    const top = lista.slice(0, LIMITE_TOP);
+    if (top.length === 0) {
+      listaRankingEl.innerHTML = "<li><span>Sin récords aún. ¡Sé el primero!</span><span>0</span></li>";
+      return;
+    }
+    listaRankingEl.innerHTML = top.map((item, i) => {
+      const medalla = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `#${i + 1}`;
+      return `<li><span>${medalla} ${escaparTexto(item.nombre)}</span><strong>${item.puntos}</strong></li>`;
+    }).join("");
+  }
+
+  async function cargarRankingGlobal(evaluarEntradaTop = false) {
+    try {
+      const lista = await obtenerListaRanking();
+      pintarRanking(lista);
+
+      if (evaluarEntradaTop && estado === "gameover" && !yaGuardoEnPartida) {
+        if (entraEnTop(puntos, lista)) {
+          avisoTopEl.style.display = "block";
+          formRecordEl.style.display = "flex";
+          btnGuardar.disabled = false;
+          estadoEnvioEl.textContent = "";
+        } else {
+          avisoTopEl.style.display = "none";
+          formRecordEl.style.display = "none";
+          estadoEnvioEl.textContent = "No entró en el Top 5 esta vez.";
+        }
+      }
+    } catch (err) {
+      listaRankingEl.innerHTML = "<li><span>No se pudo cargar el ranking</span><span>—</span></li>";
+      if (evaluarEntradaTop && estado === "gameover" && !yaGuardoEnPartida && puntos > 0) {
+        avisoTopEl.style.display = "none";
+        formRecordEl.style.display = "none";
+        estadoEnvioEl.textContent = "Sin conexión con el ranking.";
+      }
+    }
+  }
+
+  async function guardarRecordGlobal() {
+    if (yaGuardoEnPartida || puntos <= 0) return;
+    const nombreLimpio = inputNombre.value.trim().slice(0, 14);
+    if (!nombreLimpio) {
+      estadoEnvioEl.textContent = "Escribe un nombre antes de guardar.";
+      inputNombre.focus();
+      return;
+    }
+
+    btnGuardar.disabled = true;
+    estadoEnvioEl.textContent = "Guardando récord...";
+
+    try {
+      const resPost = await fetch(`${DB_URL}/records.json`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          nombre: nombreLimpio,
+          puntos: Number(puntos),
+          fecha: Date.now()
+        })
+      });
+      if (!resPost.ok) throw new Error("Error al guardar");
+
+      localStorage.setItem("rebote_ultimo_nombre", nombreLimpio);
+      yaGuardoEnPartida = true;
+      avisoTopEl.style.display = "none";
+      formRecordEl.style.display = "none";
+      estadoEnvioEl.textContent = "¡Guardado en el marcador global!";
+      await cargarRankingGlobal(false);
+    } catch (err) {
+      btnGuardar.disabled = false;
+      estadoEnvioEl.textContent = "Error al guardar. Revisa la conexión o reglas de Firebase.";
+    }
+  }
+
+  function mostrarGameOver() {
+    estado = "gameover";
+    soltarControlesTactiles();
+    tocarSonido("gameover");
+    ptsFinalesEl.textContent = puntos;
+    recordLocalEl.textContent = record;
+    goMonedasEl.textContent = monedas;
+    yaGuardoEnPartida = false;
+    avisoTopEl.style.display = "none";
+    formRecordEl.style.display = "none";
+    estadoEnvioEl.textContent = puntos > 0 ? "Comprobando si entras en el Top 5..." : "";
+    inputNombre.value = localStorage.getItem("rebote_ultimo_nombre") || "";
+
+    mostrarOverlay("gameover");
+    cargarRankingGlobal(true);
+
+    clearInterval(pollRankingInterval);
+    pollRankingInterval = setInterval(() => {
+      if (estado === "gameover") cargarRankingGlobal(false);
+    }, 5000);
+  }
+
+  function prepararEscenaBase() {
+    bola.x = 200;
+    bola.y = 300;
+    bola.vx = 0;
+    bola.vy = -8 * FACTOR_VEL;
+    bola.estela = [];
+    puntos = 0;
+    saltosPlataformasPartida = 0;
+    plataformas = [];
+    particulas = [];
+    ultimaFueFragil = false;
+    colorTop = [...biomas[0].top];
+    colorBot = [...biomas[0].bot];
+
+    plataformas.push({ x: 150, y: 450, w: 100, h: 12, tipo: "normal", dir: 0, rota: false, cooldown: 0 });
+    for (let i = 1; i < 8; i++) {
+      crearPlataforma(450 - i * 74);
+    }
+  }
+
+  function irAMenu() {
+    clearInterval(pollRankingInterval);
+    clearInterval(musicaTimer);
+    soltarControlesTactiles();
+    estado = "menu";
+    prepararEscenaBase();
+    mostrarOverlay("menu");
+  }
+
+  function iniciar() {
+    clearInterval(pollRankingInterval);
+    soltarControlesTactiles();
+    prepararEscenaBase();
+    pasoMusica = 0;
+    estado = "jugando";
+    mostrarOverlay(null);
+    iniciarBucleMusica();
+  }
+
+  function crearPlataforma(y, forzarTipo = null) {
+    let w = Math.max(70, 88 - Math.floor(puntos / 1200) * 2);
+    let x = Math.random() * (canvas.width - w);
+    let r = Math.random();
+    let tipo = forzarTipo || "normal";
+    let dir = 0;
+    let velExtra = Math.min(2.2, puntos / 2800) * FACTOR_VEL;
+
+    if (!forzarTipo) {
+      if (!ultimaFueFragil && r < 0.18) {
+        tipo = "fragil";
+        ultimaFueFragil = true;
+      } else {
+        ultimaFueFragil = false;
+        if (r < 0.58) {
+          tipo = "movil";
+          let base = 1.8 * FACTOR_VEL + velExtra;
+          dir = Math.random() < 0.5 ? base : -base;
+        }
+      }
+    }
+
+    plataformas.push({ x, y, w, h: 12, tipo, dir, rota: false, cooldown: 0 });
+  }
+
+  function asegurarPlataformaAlRomper(yRota) {
+    const hayCerca = plataformas.some(p => !p.rota && Math.abs(p.y - yRota) < 95);
+    if (!hayCerca) {
+      crearPlataforma(yRota - 42, "normal");
+    }
+  }
+
+  function crearParticulas(x, y, color) {
+    for (let i = 0; i < 10; i++) {
+      particulas.push({
+        x, y,
+        vx: (Math.random() - 0.5) * 6 * FACTOR_VEL,
+        vy: (Math.random() - 0.5) * 6 * FACTOR_VEL,
+        vida: 1,
+        color
+      });
+    }
+  }
+
+  function soltarControlesTactiles() {
+    teclas["ArrowLeft"] = false;
+    teclas["ArrowRight"] = false;
+    arrastreActivo = false;
+    ultimoPunteroX = null;
+  }
+
+  function aplicarToqueLateral(clientX) {
+    const rect = canvas.getBoundingClientRect();
+    const clickX = clientX - rect.left;
+    if (clickX < rect.width / 2) {
+      teclas["ArrowLeft"] = true;
+      teclas["ArrowRight"] = false;
+    } else {
+      teclas["ArrowRight"] = true;
+      teclas["ArrowLeft"] = false;
+    }
+  }
+
+  document.getElementById("btn-jugar-menu").addEventListener("click", iniciar);
+  document.getElementById("btn-abrir-logros").addEventListener("click", () => mostrarOverlay("logros"));
+  document.getElementById("btn-abrir-skins").addEventListener("click", () => mostrarOverlay("skins"));
+  document.querySelectorAll("[data-volver='menu']").forEach(btn => {
+    btn.addEventListener("click", irAMenu);
+  });
+
+  btnGuardar.addEventListener("click", guardarRecordGlobal);
+  inputNombre.addEventListener("keydown", e => {
+    e.stopPropagation();
+    if (e.key === "Enter") {
+      e.preventDefault();
+      guardarRecordGlobal();
+    }
+  });
+  btnReintentar.addEventListener("click", iniciar);
+
+  window.addEventListener("keydown", e => {
+    if (document.activeElement === inputNombre) return;
+    teclas[e.key] = true;
+  });
+  window.addEventListener("keyup", e => {
+    if (document.activeElement === inputNombre) return;
+    teclas[e.key] = false;
+  });
+
+  canvas.addEventListener("contextmenu", e => e.preventDefault());
+
+  canvas.addEventListener("pointerdown", e => {
+    e.preventDefault();
+    if (estado !== "jugando") return;
+    if (audioActivo && audioCtx.state === "suspended") audioCtx.resume();
+    arrastreActivo = true;
+    ultimoPunteroX = e.clientX;
+    aplicarToqueLateral(e.clientX);
+  });
+
+  canvas.addEventListener("pointermove", e => {
+    if (!arrastreActivo || estado !== "jugando") return;
+    e.preventDefault();
+    if (ultimoPunteroX !== null) {
+      const dx = e.clientX - ultimoPunteroX;
+      if (Math.abs(dx) > 2) {
+        if (dx < 0) {
+          teclas["ArrowLeft"] = true;
+          teclas["ArrowRight"] = false;
+        } else {
+          teclas["ArrowRight"] = true;
+          teclas["ArrowLeft"] = false;
+        }
+      }
+    }
+    ultimoPunteroX = e.clientX;
+  });
+
+  window.addEventListener("pointerup", soltarControlesTactiles);
+  window.addEventListener("pointercancel", soltarControlesTactiles);
+  window.addEventListener("blur", soltarControlesTactiles);
+
+  function obtenerBiomaActual() {
+    let actual = biomas[0];
+    for (let b of biomas) {
+      if (puntos >= b.min) actual = b;
+    }
+    return actual;
+  }
+
+  function actualizar(dt = 1) {
+    const objetivo = obtenerBiomaActual();
+    for (let i = 0; i < 3; i++) {
+      colorTop[i] += (objetivo.top[i] - colorTop[i]) * 0.03 * dt;
+      colorBot[i] += (objetivo.bot[i] - colorBot[i]) * 0.03 * dt;
+    }
+
+    particulas.forEach(pt => {
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.vida -= 0.04 * dt;
+    });
+    particulas = particulas.filter(pt => pt.vida > 0);
+
+    if (estado !== "jugando") return;
+
+    bola.estela.push({ x: bola.x, y: bola.y });
+    if (bola.estela.length > 8) bola.estela.shift();
+
+    if (teclas["ArrowLeft"] || teclas["a"] || teclas["A"]) bola.vx = -bola.velLateral;
+    else if (teclas["ArrowRight"] || teclas["d"] || teclas["D"]) bola.vx = bola.velLateral;
+    else bola.vx *= Math.pow(0.85, dt);
+
+    bola.x += bola.vx * dt;
+    if (bola.x < 0) bola.x = canvas.width;
+    if (bola.x > canvas.width) bola.x = 0;
+
+    bola.vy += bola.gravedad * dt;
+    bola.y += bola.vy * dt;
+
+    if (bola.y < 250 && bola.vy < 0) {
+      let diff = 250 - bola.y;
+      bola.y = 250;
+      puntos += Math.floor(diff);
+      if (puntos > record) {
+        record = puntos;
+        localStorage.setItem("rebote_record", record);
+      }
+      comprobarLogrosEnPartida();
+
+      estrellas.forEach(s => {
+        s.y += diff * s.vel;
+        if (s.y > canvas.height) { s.y = 0; s.x = Math.random() * canvas.width; }
+      });
+
+      plataformas.forEach(p => p.y += diff);
+
+      while (plataformas.length > 0 && plataformas[0].y > canvas.height) {
+        plataformas.shift();
+        crearPlataforma(plataformas[plataformas.length - 1].y - 74);
+      }
+    }
+
+    plataformas.forEach(p => {
+      if (p.rota) return;
+      if (p.cooldown > 0) p.cooldown = Math.max(0, p.cooldown - dt);
+
+      if (p.tipo === "movil") {
+        p.x += p.dir * dt;
+        if (p.x <= 0 || p.x + p.w >= canvas.width) p.dir *= -1;
+      }
+
+      if (
+        p.cooldown === 0 &&
+        bola.vy > 0 &&
+        bola.x + bola.r > p.x &&
+        bola.x - bola.r < p.x + p.w &&
+        bola.y + bola.r >= p.y &&
+        bola.y + bola.r <= p.y + p.h + bola.vy * dt + 2
+      ) {
+        p.cooldown = 10;
+        bola.vy = bola.salto;
+        saltosPlataformasPartida++;
+        comprobarLogrosEnPartida();
+        if (p.tipo === "fragil") {
+          p.rota = true;
+          tocarSonido("romper");
+          crearParticulas(p.x + p.w / 2, p.y, "#facc15");
+          asegurarPlataformaAlRomper(p.y);
+        } else {
+          tocarSonido("salto");
+          crearParticulas(bola.x, p.y, "#ffffff");
+        }
+      }
+    });
+
+    if (bola.y > canvas.height + 20) {
+      mostrarGameOver();
+    }
+  }
+
+  function dibujar() {
+    const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    grad.addColorStop(0, `rgb(${Math.round(colorTop[0])}, ${Math.round(colorTop[1])}, ${Math.round(colorTop[2])})`);
+    grad.addColorStop(1, `rgb(${Math.round(colorBot[0])}, ${Math.round(colorBot[1])}, ${Math.round(colorBot[2])})`);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
+    estrellas.forEach(s => {
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    plataformas.forEach(p => {
+      if (p.rota) return;
+      if (p.tipo === "movil") ctx.fillStyle = "#38bdf8";
+      else if (p.tipo === "fragil") ctx.fillStyle = "#facc15";
+      else ctx.fillStyle = "#4ade80";
+
+      ctx.beginPath();
+      ctx.roundRect(p.x, p.y, p.w, p.h, 6);
+      ctx.fill();
+    });
+
+    particulas.forEach(pt => {
+      ctx.globalAlpha = pt.vida;
+      ctx.fillStyle = pt.color;
+      ctx.fillRect(pt.x, pt.y, 4, 4);
+    });
+    ctx.globalAlpha = 1;
+
+    const colorBola = rosaEquipada ? skinRosa.color : "#fb7185";
+    const colorBorde = rosaEquipada ? skinRosa.borde : "#ffffff";
+
+    bola.estela.forEach((pos, idx) => {
+      ctx.globalAlpha = (idx / bola.estela.length) * 0.35;
+      ctx.fillStyle = colorBola;
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, bola.r * (idx / bola.estela.length), 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+
+    ctx.fillStyle = colorBola;
+    ctx.beginPath();
+    ctx.arc(bola.x, bola.y, bola.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (rosaEquipada) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(bola.x, bola.y, bola.r * 0.52, 0, Math.PI * 2);
+      ctx.strokeStyle = "#fbcfe8";
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.strokeStyle = colorBorde;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(bola.x, bola.y, bola.r, 0, Math.PI * 2);
+    ctx.stroke();
+
+    const bioma = obtenerBiomaActual();
+    ctx.fillStyle = "#fff";
+    ctx.font = "bold 18px sans-serif";
+    ctx.fillText("Puntos: " + puntos, 15, 30);
+
+    ctx.fillStyle = "#cbd5e1";
+    ctx.font = "13px sans-serif";
+    ctx.fillText("Récord: " + record + " · 🪙 " + monedas, 15, 50);
+
+    ctx.textAlign = "right";
+    ctx.fillStyle = "rgba(255,255,255,0.65)";
+    ctx.font = "bold 12px sans-serif";
+    ctx.fillText(bioma.nombre, canvas.width - 15, 28);
+    ctx.textAlign = "left";
+  }
+
+  function bucle(ahora = performance.now()) {
+    const dt = Math.min((ahora - ultimoTiempo) / (1000 / 60), 2);
+    ultimoTiempo = ahora;
+    actualizar(dt);
+    dibujar();
+    animFrameId = requestAnimationFrame(bucle);
+  }
+
+  actualizarHUDMenus();
+  irAMenu();
+  if (animFrameId) cancelAnimationFrame(animFrameId);
+  ultimoTiempo = performance.now();
+  animFrameId = requestAnimationFrame(bucle);
+</script>
+</body>
+</html>
